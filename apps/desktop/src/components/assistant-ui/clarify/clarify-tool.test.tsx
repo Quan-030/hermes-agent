@@ -625,6 +625,57 @@ describe('ClarifyTool recommended option', () => {
   })
 })
 
+describe('ClarifyTool Space', () => {
+  const pressed = (name: RegExp) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+
+  it('picks the highlighted choice without sending it, toggles a multi-select, and opens Other', () => {
+    const { request } = renderLiveClarify()
+
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    fireEvent.keyDown(window, { key: ' ' })
+    fireEvent.keyDown(window, { key: ' ' })
+    expect([pressed(/staging/), pressed(/production/)]).toEqual(['false', 'true'])
+
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(window.document.activeElement?.tagName).toBe('TEXTAREA')
+    expect(request).not.toHaveBeenCalled()
+
+    cleanup()
+    renderLiveClarify({ multiSelect: true })
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(pressed(/staging/)).toBe('true')
+    // A held key repeats; it must not flip the pick back and forth.
+    fireEvent.keyDown(window, { key: ' ', repeat: true })
+    expect(pressed(/staging/)).toBe('true')
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(pressed(/staging/)).toBe('false')
+  })
+
+  it('acts on the choice Tab reached, and leaves Space alone in a text field or beside a draft', () => {
+    renderLiveClarify()
+
+    act(() => screen.getByRole('button', { name: /production/ }).focus())
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(pressed(/production/)).toBe('true')
+
+    cleanup()
+    renderLiveClarify()
+    act(() => screen.getByRole('textbox').focus())
+    expect(fireEvent.keyDown(screen.getByRole('textbox'), { key: ' ' })).toBe(true)
+
+    act(() => screen.getByRole<HTMLElement>('textbox').blur())
+    const composer = window.document.createElement('div')
+    composer.setAttribute('data-slot', 'composer-rich-input')
+    composer.textContent = 'none of these'
+    window.document.body.append(composer)
+
+    fireEvent.keyDown(window, { key: ' ' })
+    composer.remove()
+    expect([pressed(/staging/), pressed(/production/)]).toEqual(['false', 'false'])
+  })
+})
+
 describe('ClarifyTool pending marker', () => {
   it('marks a live choices card with its row count so type-to-focus yields exactly its keys', () => {
     renderLiveClarify()

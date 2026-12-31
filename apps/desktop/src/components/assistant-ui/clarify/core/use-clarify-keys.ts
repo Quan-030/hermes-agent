@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useEffect, useState } from 'react'
 
+import { clarifyCardOwnsKey } from '@/lib/keybinds/composer-focus-keys'
 import type { ClarifyQuestion } from '@/store/clarify'
 
 import { arrowMove, isForeignKeystroke, shortcutIndex } from './use-clarify-keys-handlers'
@@ -238,6 +239,15 @@ export function useClarifyKeys({
         event.preventDefault()
         activate()
       }
+
+      // Space picks (or toggles) the highlighted row and never sends the card.
+      if (event.key === ' ' && clarifyCardOwnsKey(event)) {
+        event.preventDefault()
+
+        if (!event.repeat) {
+          pickByIndex(event, row)
+        }
+      }
     }
 
     window.addEventListener('keydown', onKeyDown)
@@ -255,6 +265,7 @@ export function useClarifyKeys({
     other,
     pick,
     questionIndex,
+    row,
     shortcuts
   ])
 
